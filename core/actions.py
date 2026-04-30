@@ -144,14 +144,22 @@ def change_brightness(rawLvl):
   current_brightness = sbc.get_brightness()
   return {"status": "success", "msg": f"The brightness is set to {current_brightness}"}
 
-def take_screenshot():
+def take_screenshot(data):
   logging.info("Taking screenshot...")
-  timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-  fileName = f"screenshot_{timestamp}.png"
-
-  pyautogui.screenshot(fileName)
-
-  return {"status": "success", "msg": f"Screenshot taken as {fileName}"}
+  if isinstance(data, str):
+    filepath = data
+  else:
+    filepath = data.get("path") if data else None
+  
+  if not filepath:
+    filepath = "last_screenshot.png"
+  try:
+    abs_path = os.path.abspath(filepath)
+    pyautogui.screenshot(abs_path)
+    return {"status": "success", "msg": f"Screenshot taken as {abs_path}", 'data': {'path': abs_path}}
+  except Exception as e:
+    logging.error(f"An error has ocurred while taking screenshot. Error: {str(e)}")
+    return {"status": "fail", "msg": e}
 
 def media_controls(action):
   logging.info(f"Executing media control: {action}")
