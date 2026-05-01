@@ -1,5 +1,5 @@
 import logging
-from prompt import Personality
+from brain.prompt import Personality
 from dotenv import load_dotenv
 from google.api_core import exceptions
 from PIL import Image

@@ -8,10 +8,11 @@ class Listener:
     self.base_path = os.path.dirname(os.path.abspath(__file__))
     self.model_path = os.path.join(self.base_path, 'vosk-model-es-0.42')
     self.model = vosk.Model(self.model_path)
+    self.open_stream()
   
   def open_stream(self):
-    audioInstance = pyaudio.PyAudio()
-    self.stream = audioInstance.open(
+    self.audioInstance = pyaudio.PyAudio()
+    self.stream = self.audioInstance.open(
         format=pyaudio.paInt16,
         channels=1,
         rate=16000,
@@ -29,6 +30,6 @@ class Listener:
           return {"status": "success", "result": audioResult.get("text")}
 
   def close(self):
+    self.audioInstance.terminate()
     self.stream.stop_stream()
     self.stream.close()
-

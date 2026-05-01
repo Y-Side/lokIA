@@ -1,4 +1,4 @@
-from actions import (
+from core.actions import (
     open_app, 
     open_url, 
     close_app, 
