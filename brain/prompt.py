@@ -1,30 +1,51 @@
 import os
 import json
 import re
+import logging
+
+# Ensure logging is configured if executed standalone
+if not logging.getLogger().hasHandlers():
+    logging.basicConfig(
+        level=logging.INFO, 
+        format='%(asctime)s - %(levelname)s - [%(filename)s] - %(message)s'
+    )
 
 class Personality: 
     def __init__(self):
+        logging.info("Initializing Personality...")
         self.base_path = os.path.dirname(os.path.abspath(__file__))
         self.main_path = os.path.dirname(self.base_path)
         self.user_preferences_path = os.path.join(self.main_path, "utils", "user_preferences.json")
         self.data = {}
         self.prompt = ""
         self.refresh()
+        logging.info("Personality initialized.")
 
     def refresh(self):
+        logging.info(f"Refreshing personality data from {self.user_preferences_path}...")
         try:
-            with open(self.user_preferences_path, 'r', encoding='utf-8') as f:
-                self.data = json.load(f)
-        except Exception:
-            self.data = {
-                "userName": "compa",
-                "agentName": "lokIA",
-                "location_context": "Dominican Republic",
-                "interests": {"technical": ["Software"]}
-            }
+            if os.path.exists(self.user_preferences_path):
+                with open(self.user_preferences_path, 'r', encoding='utf-8') as f:
+                    self.data = json.load(f)
+                logging.info("Successfully loaded user preferences.")
+            else:
+                logging.warning(f"User preferences file not found at {self.user_preferences_path}. Using defaults.")
+                self._load_defaults()
+        except Exception as e:
+            logging.error(f"Error loading user preferences: {str(e)}. Using defaults.")
+            self._load_defaults()
         self._build_prompt()
 
+    def _load_defaults(self):
+        self.data = {
+            "userName": "compa",
+            "agentName": "lokIA",
+            "location_context": "Dominican Republic",
+            "interests": {"technical": ["Software"]}
+        }
+
     def _build_prompt(self):
+        logging.info("Building system prompt...")
         user = self.data.get("userName", "compa")
         agent = self.data.get("agentName", "Jarvis")
         loc = self.data.get("location_context", "Dominican Republic")
@@ -60,7 +81,7 @@ class Personality:
                 - "write": Escribe texto. Detalle: {{"text": "msg", "window_title": "opcional", "press_enter": true}}.
                 - "click": Clic en coordenadas. Detalle: {{"x": N, "y": N, "clickAmount": 1, "button": "left"}}.
                 - "shortcut": Comandos (copy, paste, task_manager). Detalle: "nombre".
-                - "ram_usage" / "cpu_usage": Monitoriza procesos. Detalle: "limite".
+                - "ram_usage" / "cpu_usage": Reporta uso de RAM, CPU y TEMPERATURA del sistema. Detalle: "limite"
                 - "search_file": Busca archivos. Detalle: {{"filename": "nombre", "search_path": "C:\\"}}.
                 - "read_file": Analiza texto. Detalle: [{{ "path": "ruta" }}].
                 - "delete_file": Borra archivos. Detalle: ["ruta1", "ruta2"].
@@ -78,6 +99,7 @@ class Personality:
                 - "next_track" / "previous_track" / "pause_track" / "play_track": Control multimedia. Detalle: null. 
             """
         )
+        logging.info("System prompt built successfully.")
 
     def clean_text(self, text):
         corrections = self.data.get("phonetic_fixes", {})

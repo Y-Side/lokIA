@@ -31,7 +31,7 @@ import inspect
 
 logging.basicConfig(
     level=logging.INFO, 
-    format='%(asctime)s - %(levelname)s - %(message)s'
+    format='%(asctime)s - %(levelname)s - [%(filename)s] - %(message)s'
 )
 
 actions = {
@@ -81,6 +81,7 @@ actions = {
 
 def run_task(rawAction, rawTarget=""):
   action = rawAction.strip().lower()
+  logging.info(f"Task Execution Started: action='{action}'")
 
   if isinstance(rawTarget, str):
     target = rawTarget.strip()
@@ -92,26 +93,44 @@ def run_task(rawAction, rawTarget=""):
   if actionToDo:
     sig = inspect.signature(actionToDo)
     params = sig.parameters
+    logging.info(f"Action '{action}' mapped to function. Parameters: {list(params.keys())}")
+    
     try:
       if len(params) == 0:
+        logging.info(f"Calling {action} with no parameters.")
         result = actionToDo()
       else:
+        logging.info(f"Calling {action} with target: {target}")
         result = actionToDo(target)
 
-      if result.get("status") == "success":
-        logging.info(f"{result.get('msg')}\nData:{result.get('data')}")
+      if not result:
+        logging.warning(f"Action '{action}' returned None.")
+        return {"status": "fail", "msg": "Action returned no result."}
 
-      elif result.get("status") == "partial":
-        logging.warning(result.get("msg"))
+      status = result.get("status")
+      msg = result.get("msg", "No message provided")
+      
+      if status == "success":
+        logging.info(f"SUCCESS: {msg}")
+        if result.get('data'):
+            logging.info(f"Result Data: {result.get('data')}")
+        return result
 
-      elif result.get("status") == "fail":
-        logging.error(result.get("msg"))      
+      elif status == "partial":
+        logging.warning(f"PARTIAL SUCCESS: {msg}")
+        return result
+
+      elif status == "fail":
+        logging.error(f"FAILURE: {msg}")
+        return result
     
     except Exception as e:
-      logging.error(f"Execution error in {action}: {str(e)}")
+      logging.error(f"Execution error in action '{action}': {str(e)}", exc_info=True)
+      return {"status": "fail", "msg": str(e)}
 
   else:
-    logging.error(f"there's no action name {action}")
+    logging.error(f"Action '{action}' not found in registered actions.")
+    return {"status": "fail", "msg": f"No action named {action}"}
 
 if __name__ == "__main__":
   run_task("search_file", {"filename": "Aquile Reader.exe"})
