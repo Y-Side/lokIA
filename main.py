@@ -50,27 +50,47 @@ try:
     action = brain_response.get("action")
     action_details = brain_response.get("action_details")
     message = brain_response.get("message")
+    task_compleated = brain_response.get("task_completed")
 
     if action and action != "null":
-      logging.info(f"Action detected: '{action}' with details: {action_details}")
-      task_result = run_task(action, action_details)
-      
-      if task_result.get("status") == "success" or task_result.get("status") == "partial":
-        data_output = task_result.get("data")
+      max_step = 5
+      steps = 0
+      while not task_compleated:
+        if steps >= max_step:
+          logging.info(f"Max step reach. cancelling task...")
+          break
+        steps += 1
+        logging.info(f"Action detected: '{action}' with details: {action_details}")
+        task_result = run_task(action, action_details)
+        if task_result.get("status") == "success" or task_result.get("status") == "partial":
+          data_output = task_result.get("data")
 
-        if data_output:
-          logging.info("Re-injecting task results into the brain for final analysis...")
-          follow_up_input = f"SISTEMA: La acción se ejecutó con éxito. Aquí están los datos obtenidos: {data_output}. Ahora, responde al usuario basándote en esta información."
+          if data_output:
+            logging.info("Re-injecting task results into the brain for final analysis...")
+            system_input = f"SISTEMA: La acción se ejecutó con éxito. Aquí están los datos obtenidos: {data_output}. Ahora, responde al usuario basándote en esta información."            
+          else:
+            system_input = "SISTEMA: Acción completada con éxito pero no se generaron datos adicionales"
 
-          final_response_gen = lokia_brain.send_query(follow_up_input)
-          final_text = "".join(list(final_response_gen))
-      
-      if task_result and task_result.get("status") == "fail":
-        logging.error(f"Action '{action}' failed: {task_result.get('msg')}")
-        lokia_voice.talk("Falle a la hora de ejecutar la tarea. intenta de nuevo en un rato")
-        continue
-      else:
-        logging.info(f"Action '{action}' executed successfully.")
+          final_response_gen = "".join(list(lokia_brain.send_query(system_input)))
+            
+          try:
+            logging.info("Attempting to parse AI response as JSON...")
+            brain_response = json.loads(final_response_gen)
+          except json.JSONDecodeError:
+            logging.error(f"Failed to parse AI response as JSON. Raw text: {final_response_gen}")
+            break
+
+          action = brain_response.get("action")
+          action_details = brain_response.get("action_details")
+          message = brain_response.get("message")
+          task_compleated = brain_response.get("task_completed")
+
+        if task_result and task_result.get("status") == "fail":
+          logging.error(f"Action '{action}' failed: {task_result.get('msg')}")
+          lokia_voice.talk("Falle a la hora de ejecutar la tarea. intenta de nuevo en un rato")
+          continue
+        else:
+          logging.info(f"Action '{action}' executed successfully.")
 
     if message:
       logging.info(f"Jarvis response message: '{message}'")
