@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 from brain.interpreter import Interpreter
 from core.executor import run_task
 from senses.listener import Listener
@@ -80,6 +81,16 @@ try:
   lokia_listener = Listener()
   lokia_voice = Speaker()
   lokia_brain = Interpreter()
+  ai_name = "lokia"
+  basepath = os.path.abspath(__file__)
+  user_preferences_path = os.path.join(os.path.dirname(basepath), "utils", "user_preferences.json")
+  data = {}
+  if os.path.exists(user_preferences_path):
+    with open(user_preferences_path, 'r', encoding='utf-8') as f:
+      data = json.load(f)
+  if data.get("agentName"):
+    ai_name = data.get("agentName")
+  
   logging.info("All modules initialized successfully.")
 
   lokia_voice.talk("que lo que hay para hoy?")
@@ -93,12 +104,12 @@ try:
       logging.info("No voice input detected, continuing...")
       continue
 
-    if listen_result.lower() == "apágate":
+    if "apágate" in listen_result.lower():
       logging.info("Shutdown keyword detected. Shutting down...")
       lokia_voice.talk("Tato entonces. Hablamos")
       break
     
-    if listen_result.lower().startswith("oye"):
+    if ai_name.lower() in listen_result.lower():
       logging.info(f"User said: '{listen_result}'")
       send_query_to_brain(lokia_voice=lokia_voice, lokia_brain=lokia_brain, query=listen_result)
     
