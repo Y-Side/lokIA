@@ -1,6 +1,6 @@
 import logging
 from brain.prompt import Personality
-from dotenv import load_dotenv
+from config import config
 from google.api_core import exceptions
 from PIL import Image
 import google.generativeai as genai
@@ -19,11 +19,10 @@ if not logging.getLogger().hasHandlers():
 class Interpreter:
   def __init__(self):
     logging.info("Initializing Interpreter...")
-    load_dotenv()
     self.personality = Personality()
-    api_key = os.getenv("GEMINI_API_KEY")
+    api_key = config.GEMINI_API_KEY
     if not api_key:
-      logging.error("GEMINI_API_KEY not found in environment variables!")
+      logging.error("GEMINI_API_KEY not found in config!")
     genai.configure(api_key=api_key)
 
     self.flash_model = genai.GenerativeModel(

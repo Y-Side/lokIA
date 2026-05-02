@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+from config import config
 from brain.interpreter import Interpreter
 from core.executor import run_task
 from senses.listener import Listener
@@ -81,15 +82,9 @@ try:
   lokia_listener = Listener()
   lokia_voice = Speaker()
   lokia_brain = Interpreter()
-  ai_name = "lokia"
-  basepath = os.path.abspath(__file__)
-  user_preferences_path = os.path.join(os.path.dirname(basepath), "utils", "user_preferences.json")
-  data = {}
-  if os.path.exists(user_preferences_path):
-    with open(user_preferences_path, 'r', encoding='utf-8') as f:
-      data = json.load(f)
-  if data.get("agentName"):
-    ai_name = data.get("agentName")
+  
+  user_prefs = config.get_user_preferences_data()
+  ai_name = user_prefs.get("agentName", "loki")
   
   logging.info("All modules initialized successfully.")
 
