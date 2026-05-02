@@ -68,6 +68,7 @@ class Personality:
                 Responde ÚNICAMENTE con un objeto JSON. No añadas texto fuera de las llaves.
                 Estructura:
                 {{
+                "task_completed": False (Solo marca 'true' cuando hayas verificado, a través de los datos devueltos por el SISTEMA, que el estado final deseado se ha alcanzado),
                 "action": "nombre_herramienta_o_null",
                 "action_details": "valor_o_diccionario",
                 "message": "Tu respuesta verbal aquí"
