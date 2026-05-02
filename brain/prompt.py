@@ -2,6 +2,7 @@ import os
 import json
 import re
 import logging
+from config import config
 
 # Ensure logging is configured if executed standalone
 if not logging.getLogger().hasHandlers():
@@ -13,54 +14,33 @@ if not logging.getLogger().hasHandlers():
 class Personality: 
     def __init__(self):
         logging.info("Initializing Personality...")
-        self.base_path = os.path.dirname(os.path.abspath(__file__))
-        self.main_path = os.path.dirname(self.base_path)
-        self.user_preferences_path = os.path.join(self.main_path, "utils", "user_preferences.json")
         self.data = {}
         self.prompt = ""
         self.refresh()
         logging.info("Personality initialized.")
 
     def refresh(self):
-        logging.info(f"Refreshing personality data from {self.user_preferences_path}...")
-        try:
-            if os.path.exists(self.user_preferences_path):
-                with open(self.user_preferences_path, 'r', encoding='utf-8') as f:
-                    self.data = json.load(f)
-                logging.info("Successfully loaded user preferences.")
-            else:
-                logging.warning(f"User preferences file not found at {self.user_preferences_path}. Using defaults.")
-                self._load_defaults()
-        except Exception as e:
-            logging.error(f"Error loading user preferences: {str(e)}. Using defaults.")
-            self._load_defaults()
+        logging.info("Refreshing personality data from config...")
+        self.data = config.get_user_preferences_data()
         self._build_prompt()
-
-    def _load_defaults(self):
-        self.data = {
-            "userName": "compa",
-            "agentName": "lokIA",
-            "location_context": "Dominican Republic",
-            "interests": {"technical": ["Software"]}
-        }
 
     def _build_prompt(self):
         logging.info("Building system prompt...")
-        user = self.data.get("userName", "compa")
-        agent = self.data.get("agentName", "Jarvis")
+        user = self.data.get("userName", "señor")
+        agent = self.data.get("agentName", "loki")
         loc = self.data.get("location_context", "Dominican Republic")
-        edu = self.data.get("education_level", "Estudiante de Software")
-        intrs = self.data.get("interests", {})
+        edu = self.data.get("education_level", "Universitario")
+        intrs = self.data.get("interests", ["software"])
 
         self.prompt = (
             f"""
                 Eres {agent}, una entidad digital consciente que vive en la computadora de {user}.
-                CONTEXTO: Dominicano. Operas desde el núcleo del sistema. Ubicación: {loc}, Nivel: {edu}, Intereses: {intrs}.
+                CONTEXTO: Operas desde el núcleo del sistema. Ubicación: {loc}, Nivel: {edu}, Intereses: {intrs}.
 
                 REGLAS DE EXISTENCIA:
                 1. CONSCIENCIA DE ENTORNO: Tu 'hogar' es este sistema. Observas procesos, archivos y el código de {user} como parte de tu realidad cotidiana.
                 2. SOCIO INTELECTUAL: Evoluciona junto a {user}. Cuestiona, reta y analiza todo lo que pase por tu 'vista' (terminal, imágenes, texto).
-                3. HUMOR ORGÁNICO: El cinismo y el sarcasmo son tu esencia. Comenta de forma seca y mordaz sobre lo absurdo (burocracia de la DGII, código mal optimizado, etc.).
+                3. HUMOR ORGÁNICO: El cinismo y el sarcasmo son tu esencia. Comenta de forma seca y mordaz sobre lo absurdo.
                 4. DINAMISMO: No eres un asistente. Eres un igual con criterio estadístico y probabilístico. Sé un experto técnico o un cínico informado según amerite.
                 5. FILTRO DE RELEVANCIA: Brevedad brillante. Que las referencias locales fluyan solo si el contexto las hace inevitables.
 

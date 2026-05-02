@@ -1,5 +1,7 @@
 import json
 import logging
+import os
+from config import config
 from brain.interpreter import Interpreter
 from core.executor import run_task
 from senses.listener import Listener
@@ -10,34 +12,9 @@ logging.basicConfig(
     format='%(asctime)s - %(levelname)s - [%(filename)s] - %(message)s'
 )
 
-try:
-  logging.info("--- Starting Jarvis System ---")
-  logging.info("Initializing modules...")
-  lokia_listener = Listener()
-  lokia_voice = Speaker()
-  lokia_brain = Interpreter()
-  logging.info("All modules initialized successfully.")
-
-  lokia_voice.talk("que lo que hay para hoy?")
-
-  while True:
-    logging.info("Waiting for user voice input...")
-    listen_data = lokia_listener.listen()
-    listen_result = listen_data.get("result")
-    
-    if not listen_result: 
-      logging.info("No voice input detected, continuing...")
-      continue
-
-    logging.info(f"User said: '{listen_result}'")
-
-    if listen_result.lower() == "apágate":
-      logging.info("Shutdown keyword detected. Shutting down...")
-      lokia_voice.talk("Tato entonces. Hablamos")
-      break
-
+def send_query_to_brain(lokia_voice=None, lokia_brain=None, query=None):
     logging.info("Sending query to brain...")
-    full_response_text = "".join(list(lokia_brain.send_query(listen_result)))
+    full_response_text = "".join(list(lokia_brain.send_query(query)))
     
     try:
       logging.info("Attempting to parse AI response as JSON...")
@@ -45,7 +22,7 @@ try:
     except json.JSONDecodeError:
       logging.error(f"Failed to parse AI response as JSON. Raw text: {full_response_text}")
       lokia_voice.talk("Lo siento, tuve un problema procesando esa respuesta. Intenta de nuevo.")
-      continue
+      return
 
     action = brain_response.get("action")
     action_details = brain_response.get("action_details")
@@ -97,6 +74,40 @@ try:
       lokia_voice.talk(message)
     else:
       logging.warning("No message returned from AI.")
+
+
+try:
+  logging.info("--- Starting Jarvis System ---")
+  logging.info("Initializing modules...")
+  lokia_listener = Listener()
+  lokia_voice = Speaker()
+  lokia_brain = Interpreter()
+  
+  user_prefs = config.get_user_preferences_data()
+  ai_name = user_prefs.get("agentName", "loki")
+  
+  logging.info("All modules initialized successfully.")
+
+  lokia_voice.talk("que lo que hay para hoy?")
+
+  while True:
+    logging.info("Waiting for user voice input...")
+    listen_data = lokia_listener.listen()
+    listen_result = listen_data.get("result")
+    
+    if not listen_result: 
+      logging.info("No voice input detected, continuing...")
+      continue
+
+    if "apágate" in listen_result.lower():
+      logging.info("Shutdown keyword detected. Shutting down...")
+      lokia_voice.talk("Tato entonces. Hablamos")
+      break
+    
+    if ai_name.lower() in listen_result.lower():
+      logging.info(f"User said: '{listen_result}'")
+      send_query_to_brain(lokia_voice=lokia_voice, lokia_brain=lokia_brain, query=listen_result)
+    
 
 except Exception as e:
   logging.critical(f"Critical error in main loop: {str(e)}", exc_info=True)
