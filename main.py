@@ -18,6 +18,8 @@ try:
   lokia_brain = Interpreter()
   logging.info("All modules initialized successfully.")
 
+  lokia_voice.talk("que lo que hay para hoy?")
+
   while True:
     logging.info("Waiting for user voice input...")
     listen_data = lokia_listener.listen()
@@ -52,6 +54,16 @@ try:
     if action and action != "null":
       logging.info(f"Action detected: '{action}' with details: {action_details}")
       task_result = run_task(action, action_details)
+      
+      if task_result.get("status") == "success" or task_result.get("status") == "partial":
+        data_output = task_result.get("data")
+
+        if data_output:
+          logging.info("Re-injecting task results into the brain for final analysis...")
+          follow_up_input = f"SISTEMA: La acción se ejecutó con éxito. Aquí están los datos obtenidos: {data_output}. Ahora, responde al usuario basándote en esta información."
+
+          final_response_gen = lokia_brain.send_query(follow_up_input)
+          final_text = "".join(list(final_response_gen))
       
       if task_result and task_result.get("status") == "fail":
         logging.error(f"Action '{action}' failed: {task_result.get('msg')}")

@@ -1,3 +1,4 @@
+from urllib.parse import unquote
 import logging
 import pyautogui
 import psutil
@@ -813,11 +814,16 @@ def open_url(url):
     Function to open a link on the default browser
   """
   logging.info(f"Opening URL: {url}")
-  if not url.startswith("http"):
-    webbrowser.open(f"https://{url}")
+  clean_url = unquote(url)
+
+  if clean_url.startswith("http"):
+    webbrowser.open(clean_url)
+  elif "." in clean_url and " " not in clean_url:
+    webbrowser.open(f"https://{clean_url}")
   else:
-    webbrowser.open(url)
-  return {"status": "success", "msg": f"searching {url} on your default browser"}
+    webbrowser.open(f"https://www.google.com/search?q={clean_url}")
+
+  return {"status": "success", "msg": f"searching {clean_url} on your default browser"}
 
 def get_web_content(rawUrl):
   logging.info(f"Overview: Getting web content from {rawUrl}")
