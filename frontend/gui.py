@@ -1,6 +1,9 @@
 import customtkinter as ctk
 from frontend.styles import COLORS, FONTS, SETTINGS
 from config import config
+from PIL import Image, ImageTk
+import os
+import ctypes
 
 
 class LokiGUI(ctk.CTk):
@@ -10,6 +13,18 @@ class LokiGUI(ctk.CTk):
         self.title("LOKI - Asistente Virtual")
         self.geometry("700x500")
         self.configure(fg_color=COLORS["background"])
+
+        try:
+            myappid = 'loki.asistente.v1'
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
+        except Exception:
+            pass
+
+        icon_path = os.path.join(os.path.dirname(__file__), "assets", "loki_logo.png")
+        if os.path.exists(icon_path):
+            img = Image.open(icon_path)
+            self.icon_photo = ImageTk.PhotoImage(img)
+            self.after(200, lambda: self.iconphoto(True, self.icon_photo))
 
         self.user_prefs = config.get_user_preferences_data()
         self.intereses_lista = self.user_prefs.get("interests", [])
@@ -35,7 +50,16 @@ class LokiGUI(ctk.CTk):
         self.sidebar.grid(row=0, column=0, sticky="nsew")
         self.sidebar.grid_propagate(False)
 
-        ctk.CTkLabel(self.sidebar, text="LOKI", font=FONTS["title"], text_color=COLORS["accent"]).pack(pady=30)
+        logo_path = os.path.join(os.path.dirname(__file__), "assets", "loki_logo_no_bg.PNG")
+        if os.path.exists(logo_path):
+            self.logo_img = ctk.CTkImage(
+                light_image=Image.open(logo_path),
+                dark_image=Image.open(logo_path),
+                size=(140, 140)
+            )
+            ctk.CTkLabel(self.sidebar, image=self.logo_img, text="").pack(pady=20)
+        else:
+            ctk.CTkLabel(self.sidebar, text="LOKI", font=FONTS["title"], text_color=COLORS["accent"]).pack(pady=30)
 
         nav_items = [
             ("Chat Principal", "chat"),
@@ -43,13 +67,16 @@ class LokiGUI(ctk.CTk):
             ("Configuración", "config")
         ]
 
+        self.sidebar_buttons = {}
         for text, view_id in nav_items:
             btn = ctk.CTkButton(
                 self.sidebar, text=text, fg_color="transparent", 
-                anchor="w", hover_color=COLORS["container"],
+                anchor="w", hover_color=COLORS["border"],
+                height=40, font=FONTS["main"],
                 command=lambda v=view_id: self.show_view(v)
             )
             btn.pack(fill="x", padx=10, pady=5)
+            self.sidebar_buttons[view_id] = btn
 
     def setup_views(self):
         """Inicializa las tres vistas principales"""
@@ -64,14 +91,14 @@ class LokiGUI(ctk.CTk):
         )
         self.terminal.grid(row=0, column=0, sticky="nsew", pady=(0, 15))
         
-        self.terminal.insert("0.0", ">>> Loki System Online\n>>> Esperando entrada de usuario...\n")
+        self.terminal.insert("0.0", ">>> Iniciando los sistemas de Loki...\n")
         self.terminal.configure(state="disabled")
         
         input_area = ctk.CTkFrame(chat_f, fg_color="transparent")
         input_area.grid(row=1, column=0, sticky="ew")
         input_area.grid_columnconfigure(0, weight=1)
         
-        self.cmd_input = ctk.CTkEntry(input_area, placeholder_text="Escribe un comando...", height=45)
+        self.cmd_input = ctk.CTkEntry(input_area, placeholder_text="Habla con Loki...", height=45)
         self.cmd_input.grid(row=0, column=0, sticky="ew", padx=(0, 10))
 
         ctk.CTkButton(input_area, text="Enviar", width=80, height=45, fg_color=COLORS["accent"], text_color="#000").grid(row=0, column=1)
@@ -117,7 +144,7 @@ class LokiGUI(ctk.CTk):
         
         self.render_interests()
 
-        ctk.CTkButton(parent, text="GUARDAR PREFERENCIAS EN JSON", fg_color=COLORS["accent"], text_color="#000", height=40, command=self.save_all).pack(pady=20)
+        ctk.CTkButton(parent, text="GUARDAR PREFERENCIAS", fg_color=COLORS["accent"], text_color="#000", height=40, command=self.save_all).pack(pady=20)
 
     def terminal_msg(self, msg):
         self.terminal.configure(state="normal") 
@@ -157,9 +184,19 @@ class LokiGUI(ctk.CTk):
         self.int_entry.insert(0, val)
         self.remove_interest(idx)
 
-    def show_view(self, name):
-        for f in self.frames.values(): f.grid_forget()
-        self.frames[name].grid(row=0, column=0, sticky="nsew")
+    def show_view(self, view_id):
+        """Muestra la vista seleccionada y oculta las demás"""
+        for name, frame in self.frames.items():
+            if name == view_id:
+                frame.grid(row=0, column=0, sticky="nsew")
+                # Resaltar botón activo
+                if name in self.sidebar_buttons:
+                    self.sidebar_buttons[name].configure(fg_color=COLORS["secondary"], text_color="#000")
+            else:
+                frame.grid_forget()
+                # Resetear botones inactivos
+                if name in self.sidebar_buttons:
+                    self.sidebar_buttons[name].configure(fg_color="transparent", text_color=COLORS["text"])
 
     def save_all(self):
         new_data = {

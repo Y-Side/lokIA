@@ -1,11 +1,12 @@
 # frontend/styles.py
 COLORS = {
     "background": "#0D0D0D",
-    "sidebar": "#1A1A1A",
+    "sidebar": "#262626",
     "container": "#262626",
     "border": "#595959",
+    "secondary": "#8C8C8C",
     "text": "#F2F2F2",
-    "accent": "#26C465", 
+    "accent": "#F2F2F2", 
     "danger": "#E74C3C"
 }
 
