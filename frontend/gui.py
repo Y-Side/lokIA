@@ -1,8 +1,7 @@
 import customtkinter as ctk
 from frontend.styles import COLORS, FONTS, SETTINGS
 from config import config
-import json
-import os
+
 
 class LokiGUI(ctk.CTk):
     def __init__(self):
@@ -83,7 +82,6 @@ class LokiGUI(ctk.CTk):
         ctk.CTkLabel(tele_f, text="[ UNDER CONSTRUCTION ]", text_color=COLORS["accent"]).pack()
         self.frames["telemetry"] = tele_f
 
-        # Cambiamos a ScrollableFrame para que el botón de guardado no se pierda abajo
         conf_f = ctk.CTkScrollableFrame(self.view_container, fg_color="transparent")
         self.setup_config_ui(conf_f)
         self.frames["config"] = conf_f
@@ -120,6 +118,12 @@ class LokiGUI(ctk.CTk):
         self.render_interests()
 
         ctk.CTkButton(parent, text="GUARDAR PREFERENCIAS EN JSON", fg_color=COLORS["accent"], text_color="#000", height=40, command=self.save_all).pack(pady=20)
+
+    def terminal_msg(self, msg):
+        self.terminal.configure(state="normal") 
+        self.terminal.insert("end", f"\n>>> {msg}\n")
+        self.terminal.configure(state="disabled") 
+        self.terminal.see("end")
 
     def create_field(self, parent, label, initial_value=""):
         ctk.CTkLabel(parent, text=label, font=FONTS["main"]).pack(pady=(10, 0))
