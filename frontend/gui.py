@@ -7,8 +7,9 @@ import ctypes
 
 
 class LokiGUI(ctk.CTk):
-    def __init__(self):
+    def __init__(self, on_send_callback=None):
         super().__init__()
+        self.on_send_callback = on_send_callback
 
         self.title("LOKI - Asistente Virtual")
         self.geometry("700x500")
@@ -101,7 +102,7 @@ class LokiGUI(ctk.CTk):
         self.cmd_input = ctk.CTkEntry(input_area, placeholder_text="Habla con Loki...", height=45)
         self.cmd_input.grid(row=0, column=0, sticky="ew", padx=(0, 10))
 
-        ctk.CTkButton(input_area, text="Enviar", width=80, height=45, fg_color=COLORS["accent"], text_color="#000").grid(row=0, column=1)
+        ctk.CTkButton(input_area, text="Enviar", width=80, height=45, fg_color=COLORS["accent"], text_color="#000", command=self.on_send_click).grid(row=0, column=1)
         self.frames["chat"] = chat_f
 
         tele_f = ctk.CTkFrame(self.view_container, fg_color=COLORS["container"])
@@ -189,12 +190,10 @@ class LokiGUI(ctk.CTk):
         for name, frame in self.frames.items():
             if name == view_id:
                 frame.grid(row=0, column=0, sticky="nsew")
-                # Resaltar botón activo
                 if name in self.sidebar_buttons:
                     self.sidebar_buttons[name].configure(fg_color=COLORS["secondary"], text_color="#000")
             else:
                 frame.grid_forget()
-                # Resetear botones inactivos
                 if name in self.sidebar_buttons:
                     self.sidebar_buttons[name].configure(fg_color="transparent", text_color=COLORS["text"])
 
@@ -212,6 +211,15 @@ class LokiGUI(ctk.CTk):
             print("Configuración guardada exitosamente.")
         else:
             print("Error al guardar la configuración.")
+
+    def on_send_click(self):
+        text = self.cmd_input.get().strip()
+        if text:
+            self.cmd_input.delete(0, "end")
+            self.terminal_msg(f"Usuario: {text}")
+            
+            if self.on_send_callback:
+                self.on_send_callback(text)
 
 if __name__ == "__main__":
     app = LokiGUI()

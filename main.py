@@ -14,6 +14,17 @@ logging.basicConfig(
     format='%(asctime)s - %(levelname)s - [%(filename)s] - %(message)s'
 )
 
+lokia_voice = None
+lokia_brain = None
+app = None # Placeholder global
+
+def proccess_gui_command(text):
+  threading.Thread(
+      target=send_query_to_brain, 
+      args=(lokia_voice, lokia_brain, text, app), 
+      daemon=True
+    ).start()
+
 def send_query_to_brain(lokia_voice=None, lokia_brain=None, query=None, app=None):
     logging.info("Sending query to brain...")
     full_response_text = "".join(list(lokia_brain.send_query(query)))
@@ -87,12 +98,10 @@ def send_query_to_brain(lokia_voice=None, lokia_brain=None, query=None, app=None
     else:
       logging.warning("No message returned from AI.")
 
-def agent_system_init(gui_app):
+def agent_system_init():
   try:
     logging.info("Initializing listener, voice and brain modules...")
     lokia_listener = Listener()
-    lokia_voice = Speaker()
-    lokia_brain = Interpreter()
 
     user_prefs = config.get_user_preferences_data()
     ai_name = user_prefs.get("agentName", "loki")
@@ -100,7 +109,7 @@ def agent_system_init(gui_app):
     logging.info("All modules initialized successfully.")
 
     message = "que lo que hay para hoy?"
-    gui_app.after(0, gui_app.terminal_msg, message)
+    app.after(0, app.terminal_msg, message)
     lokia_voice.talk(message)
 
     while True:
@@ -111,17 +120,19 @@ def agent_system_init(gui_app):
       if not listen_result: 
         logging.info("No voice input detected, continuing...")
         continue
-
-      if "apágate" in listen_result.lower():
-        logging.info("Shutdown keyword detected. Shutting down...")
-        bye_msg = "Tato entonces. Hablamos"
-        gui_app.after(0, gui_app.terminal_msg, bye_msg)
-        lokia_voice.talk(bye_msg)
-        break
-      
+            
       if ai_name.lower() in listen_result.lower():
+        app.after(0, app.terminal_msg, f"Usuario: {listen_result}")
+      
+        if "apágate" in listen_result.lower():
+          logging.info("Shutdown keyword detected. Shutting down...")
+          bye_msg = "Tato entonces. Hablamos"
+          app.after(0, app.terminal_msg, bye_msg)
+          lokia_voice.talk(bye_msg)
+          break
+
         logging.info(f"User said: '{listen_result}'")
-        send_query_to_brain(lokia_voice=lokia_voice, lokia_brain=lokia_brain, query=listen_result, app=gui_app)
+        send_query_to_brain(lokia_voice=lokia_voice, lokia_brain=lokia_brain, query=listen_result, app=app)
       
 
   except Exception as e:
@@ -134,9 +145,12 @@ def agent_system_init(gui_app):
 
 if __name__ == "__main__":
   logging.info("--- Starting Jarvis System ---")
-  app = LokiGUI()
   
-  ai_thread = threading.Thread(target=agent_system_init, args=(app,), daemon=True)
+  lokia_voice = Speaker()
+  lokia_brain = Interpreter()
+  app = LokiGUI(on_send_callback=proccess_gui_command)
+  
+  ai_thread = threading.Thread(target=agent_system_init, daemon=True)
   ai_thread.start()
 
   logging.info("Starting app...")
