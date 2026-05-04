@@ -80,7 +80,7 @@ def execute_command(command):
 
 def manage_system_power(state):
   logging.info(f"Managing system power. State: {state}")
-  command = f"shutdown /{state} /f{ '/t 0' if state != 'h' else ''}"
+  command = f"shutdown /{state} /f { '/t 0' if state != 'h' else ''}"
   result = execute_command(command)
 
   if result.get("status") == "success":
