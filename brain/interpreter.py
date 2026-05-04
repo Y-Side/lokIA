@@ -38,18 +38,10 @@ class Interpreter:
     logging.info("Interpreter class initialized successfully.")
 
   def _decide_model(self, user_input, has_image=False):
-    logging.info(f"Deciding model for input: '{user_input[:50]}...' (Has image: {has_image})")
-    key_words = ['analiza', 'optimiza', 'error', 'genera']
-    
+    logging.info(f"Deciding model for input: '{user_input[:50]}...' (Has image: {has_image})")    
     if has_image:
       logging.info("Visual input detected. Selecting Pro model.")
       return self.pro_model
-    
-    user_input_lower = user_input.lower()
-    for word in key_words:
-      if word in user_input_lower:
-        logging.info(f"Keyword '{word}' detected. Selecting Pro model.")
-        return self.pro_model
 
     logging.info("Standard input detected. Selecting Flash model.")
     return self.flash_model
