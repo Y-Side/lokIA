@@ -112,6 +112,7 @@ def agent_system_init():
     ai_name = user_prefs.get("agentName", "loki")
     
     logging.info("All modules initialized successfully.")
+    app.after(0, app.set_input_state, "normal")
 
     message = "que lo que hay para hoy?"
     app.after(0, app.terminal_msg, message)
@@ -154,6 +155,7 @@ if __name__ == "__main__":
   lokia_voice = Speaker()
   lokia_brain = Interpreter()
   app = LokiGUI(on_send_callback=proccess_gui_command)
+  app.set_input_state("disabled")
   
   ai_thread = threading.Thread(target=agent_system_init, daemon=True)
   ai_thread.start()
