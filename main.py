@@ -28,6 +28,7 @@ def proccess_gui_command(text):
 def send_query_to_brain(lokia_voice=None, lokia_brain=None, query=None, app=None):
     logging.info("Sending query to brain...")
     app.after(0, app.set_input_state, "disabled")
+    app.after(0, app.terminal_msg, "Loki está pensando...")
     try:
         full_response_text = "".join(list(lokia_brain.send_query(query)))
         
