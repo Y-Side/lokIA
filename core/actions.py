@@ -22,7 +22,6 @@ import cpuinfo
 from send2trash import send2trash
 import fnmatch
 import chardet
-import wmi
 import requests
 from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright 
@@ -63,7 +62,7 @@ logging.basicConfig(
 
 """
 #=============== GLOBAL VARIABLES ===============
-tempInstance = wmi.WMI(namespace="root/wmi")
+
 
 #=============== windows logic =============== 
 def execute_command(command):
@@ -184,18 +183,6 @@ def fetch_system_resource_usage(data):
   limit = data.get("limit") or 5
   sort_by = data.get("sort_by") if data.get("sort_by") in ['memory_mb', 'cpu_usage_percent'] else 'memory_mb'
 
-  try: 
-      rawTemperature = tempInstance.MSAcpi_ThermalZoneTemperature()
-      if rawTemperature:
-          temp = rawTemperature[0].CurrentTemperature
-          temperature = {"temp_status": "success", "temp_data": round((temp / 10) - 273.15, 2)}
-      else:
-          temperature = {"temp_status": "fail", "temp_data": "Error"}
-  except PermissionError:
-      temperature = {"temp_status": "fail", "temp_data": "Permission error"}
-  except Exception as e:
-      temperature = {"temp_status": "fail", "temp_data": str(e)}
-
   disk_status1 = psutil.disk_io_counters() 
   io_data1 = psutil.net_io_counters()
 
@@ -260,12 +247,11 @@ def fetch_system_resource_usage(data):
             "disk_write_velocity": writeSpeed,
             "download_velo": downloadVelo,
             "upload_velo": uploadVelo,
-            "temp": temperature.get("temp_data"),
             "top_consumers": sorted(processess, key=lambda x: x[sort_by], reverse=True)[:limit]
     }
 
-  status = "success" if temperature.get("temp_status") == "success" else "partial"
-  message = "System monitoring active." if status == "success" else f"Partial success. Temp error: {temperature.get('temp_data')}"
+  status = "success"
+  message = "System monitoring active." 
 
   return {"status": status, "msg": message, "data": result}
 
