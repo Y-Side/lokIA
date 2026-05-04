@@ -51,7 +51,7 @@ def send_query_to_brain(lokia_voice=None, lokia_brain=None, query=None, app=None
         app.after(0,app.terminal_msg, message)
 
         if action and action != "null":
-          max_step = 5
+          max_step = 10
           steps = 0
           while not task_compleated:
             if steps >= max_step:
