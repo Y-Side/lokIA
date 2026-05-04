@@ -39,7 +39,7 @@ class Interpreter:
 
   def _decide_model(self, user_input, has_image=False):
     logging.info(f"Deciding model for input: '{user_input[:50]}...' (Has image: {has_image})")
-    key_words = ['analiza', 'optimiza', 'error', 'porque', 'por que', 'genera']
+    key_words = ['analiza', 'optimiza', 'error', 'genera']
     
     if has_image:
       logging.info("Visual input detected. Selecting Pro model.")

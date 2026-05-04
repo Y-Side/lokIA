@@ -102,8 +102,16 @@ class LokiGUI(ctk.CTk):
         self.cmd_input = ctk.CTkEntry(input_area, placeholder_text="Habla con Loki...", height=45)
         self.cmd_input.grid(row=0, column=0, sticky="ew", padx=(0, 10))
 
-        ctk.CTkButton(input_area, text="Enviar", width=80, height=45, fg_color=COLORS["accent"], text_color="#000", command=self.on_send_click).grid(row=0, column=1)
+        self.send_btn = ctk.CTkButton(input_area, text="Enviar", width=80, height=45, fg_color=COLORS["accent"], text_color="#000", command=self.on_send_click)
+        self.send_btn.grid(row=0, column=1)
         self.frames["chat"] = chat_f
+
+    def set_input_state(self, state):
+        """Habilita o deshabilita la entrada de texto y el botón de enviar"""
+        self.cmd_input.configure(state=state)
+        self.send_btn.configure(state=state)
+        if state == "normal":
+            self.cmd_input.focus()
 
         tele_f = ctk.CTkFrame(self.view_container, fg_color=COLORS["container"])
         ctk.CTkLabel(tele_f, text="MODULO DE TELEMETRÍA", font=FONTS["title"]).pack(pady=50)
