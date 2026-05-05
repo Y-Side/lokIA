@@ -9,7 +9,6 @@ import time
 import requests
 import datetime
 
-# Logging is configured in main.py, but we ensure basic config here for direct execution
 if not logging.getLogger().hasHandlers():
     logging.basicConfig(
         level=logging.INFO, 
@@ -38,18 +37,10 @@ class Interpreter:
     logging.info("Interpreter class initialized successfully.")
 
   def _decide_model(self, user_input, has_image=False):
-    logging.info(f"Deciding model for input: '{user_input[:50]}...' (Has image: {has_image})")
-    key_words = ['analiza', 'optimiza', 'error', 'porque', 'por que', 'genera']
-    
+    logging.info(f"Deciding model for input: '{user_input[:50]}...' (Has image: {has_image})")    
     if has_image:
       logging.info("Visual input detected. Selecting Pro model.")
       return self.pro_model
-    
-    user_input_lower = user_input.lower()
-    for word in key_words:
-      if word in user_input_lower:
-        logging.info(f"Keyword '{word}' detected. Selecting Pro model.")
-        return self.pro_model
 
     logging.info("Standard input detected. Selecting Flash model.")
     return self.flash_model
@@ -93,6 +84,10 @@ class Interpreter:
       logging.error("Resource exhausted (Error 429). Setting 15-minute cooldown.")
       self.error_429_time = time.time()
       yield "Haz agotado los todos los tokens. Voy a dormir por 15 minutos"
+
+    except exceptions.ServiceUnavailable:
+      logging.error("Service unavailable (Error 503). The model is experiencing high demand.")
+      yield "Lo siento, mis servidores están saturados ahora mismo por la alta demanda. Intenta de nuevo en un momento."
 
     except Exception as e:
       logging.error(f"Unexpected error in Interpreter.send_query: {str(e)}", exc_info=True)

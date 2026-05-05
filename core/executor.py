@@ -1,4 +1,5 @@
 from core.actions import (
+    open_path,
     open_app, 
     open_url, 
     close_app, 
@@ -58,6 +59,7 @@ actions = {
   "website_analysis": get_web_content,
   "scroll": scroll,
   "search_video": search_video,
+  "open_file": open_path,
 
   "power_off": lambda _: manage_system_power("s"),
   "restart": lambda _: manage_system_power("r"),
