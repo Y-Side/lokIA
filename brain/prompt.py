@@ -63,6 +63,7 @@ class Personality:
                 - "click": Clic en coordenadas. Detalle: {{"x": N, "y": N, "clickAmount": 1, "button": "left"}}.
                 - "shortcut": Comandos (copy, paste, task_manager). Detalle: "nombre".
                 - "ram_usage" / "cpu_usage": Reporta uso de RAM y CPU del sistema. Detalle: "limite"
+                - "open_path": Abre archivos y carpetas. Detalle: "ruta_del_archivo"
                 - "search_file": Busca archivos. Detalle: {{"filename": "nombre", "search_path": "C:\\"}}.
                 - "read_file": Analiza texto. Detalle: [{{ "path": "ruta" }}].
                 - "delete_file": Borra archivos. Detalle: ["ruta1", "ruta2"].

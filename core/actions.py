@@ -794,6 +794,25 @@ def analyze_file(datas):
 
   return {"status": status, "msg": f"{successes}/{successes + fails} files analyzed", "data": results} 
 
+def open_path(rawPath):
+  try:
+    if not rawPath:
+      return {"status": "fail", "msg": "no path provided"}
+
+    clean_path = rawPath.strip()
+    path = os.path.normpath(clean_path)
+
+    if not os.path.exists(path):
+      return {"status": "fail", "msg": "path provided doesn't exist"}
+    
+    os.startfile(path)
+    return {"status": "success", "msg": f"file open succcessfully in default app"}
+  except PermissionError:
+    return {"status": "fail", "msg": "Agent doesn't have enough permission to execute the action"}
+
+  except Exception as e:
+    return {"status": "fail", "msg": f"Error while opening file. Error {str(e)}"}
+
 #=============== Web logic ===============
 def open_url(url):
   """
