@@ -795,23 +795,38 @@ def analyze_file(datas):
   return {"status": status, "msg": f"{successes}/{successes + fails} files analyzed", "data": results} 
 
 def open_path(rawPath):
+  logging.info(f"Action Execution: open_path with rawPath='{rawPath}'")
   try:
     if not rawPath:
       return {"status": "fail", "msg": "no path provided"}
 
-    clean_path = rawPath.strip()
+    # Handle if rawPath is a dictionary (AI sometimes does this)
+    if isinstance(rawPath, dict):
+      path_str = rawPath.get("path") or rawPath.get("filepath") or next(iter(rawPath.values()), "")
+    else:
+      path_str = str(rawPath)
+
+    # Clean the path: strip whitespace and surrounding quotes
+    clean_path = path_str.strip().strip('"').strip("'")
     path = os.path.normpath(clean_path)
 
+    logging.info(f"Processed path to open: '{path}'")
+
     if not os.path.exists(path):
-      return {"status": "fail", "msg": "path provided doesn't exist"}
+      logging.error(f"Path does not exist: {path}")
+      return {"status": "fail", "msg": f"The path provided doesn't exist: {path}"}
     
     os.startfile(path)
-    return {"status": "success", "msg": f"file open succcessfully in default app"}
+    return {"status": "success", "msg": "file open successfully in default app"}
+    
   except PermissionError:
+    logging.error("Permission error while opening path.")
     return {"status": "fail", "msg": "Agent doesn't have enough permission to execute the action"}
 
   except Exception as e:
-    return {"status": "fail", "msg": f"Error while opening file. Error {str(e)}"}
+    logging.error(f"Error in open_path: {str(e)}", exc_info=True)
+    return {"status": "fail", "msg": f"Error while opening file. Error: {str(e)}"}
+
 
 #=============== Web logic ===============
 def open_url(url):

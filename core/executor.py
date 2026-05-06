@@ -59,7 +59,7 @@ actions = {
   "website_analysis": get_web_content,
   "scroll": scroll,
   "search_video": search_video,
-  "open_file": open_path,
+  "open_path": open_path,
 
   "power_off": lambda _: manage_system_power("s"),
   "restart": lambda _: manage_system_power("r"),
@@ -80,6 +80,8 @@ actions = {
   }),
 
 }
+
+logging.info(f"Executor initialized with actions: {list(actions.keys())}")
 
 def run_task(rawAction, rawTarget=""):
   action = rawAction.strip().lower()

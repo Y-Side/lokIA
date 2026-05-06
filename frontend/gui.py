@@ -21,11 +21,15 @@ class LokiGUI(ctk.CTk):
         except Exception:
             pass
 
-        icon_path = os.path.join(os.path.dirname(__file__), "assets", "loki_logo.png")
+        icon_path = os.path.join(os.path.dirname(__file__), "assets", "loki_icon.ico")
         if os.path.exists(icon_path):
-            img = Image.open(icon_path)
-            self.icon_photo = ImageTk.PhotoImage(img)
-            self.after(200, lambda: self.iconphoto(True, self.icon_photo))
+            try:
+                self.iconbitmap(icon_path)
+            except Exception:
+                # Fallback for other platforms or if iconbitmap fails
+                img = Image.open(icon_path)
+                self.icon_photo = ImageTk.PhotoImage(img)
+                self.after(200, lambda: self.iconphoto(True, self.icon_photo))
 
         self.user_prefs = config.get_user_preferences_data()
         self.intereses_lista = self.user_prefs.get("interests", [])
