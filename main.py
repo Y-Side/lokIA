@@ -130,7 +130,7 @@ def agent_system_init():
       if ai_name.lower() in listen_result.lower():
         app.after(0, app.terminal_msg, f"Usuario: {listen_result}")
       
-        if "apágate" in listen_result.lower():
+        if "adiós" in listen_result.lower():
           logging.info("Shutdown keyword detected. Shutting down...")
           bye_msg = "Tato entonces. Hablamos"
           app.after(0, app.terminal_msg, bye_msg)
