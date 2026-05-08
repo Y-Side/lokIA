@@ -1,3 +1,4 @@
+from fnmatch import fnmatch
 from urllib.parse import unquote
 import logging
 import pyautogui
@@ -61,7 +62,17 @@ logging.basicConfig(
       24. Youtube video analysis
 
 """
-#=============== GLOBAL VARIABLES ===============
+#=============== support functions ===============
+def check_if_prohibited_path(file_path=None, dest_path=None):
+  blacklist = ["*\\appData\\*", "*\\windows\\*", "*\\system32\\*", "*\\.git\\*", "*\\node_modules\\*", "*\\venv\\*","*\\program files\\*", "*\\program files (x86)\\*", "*\\*.json"]
+
+  if file_path or dest_path:
+    for path_prohibited in blacklist:
+      if file_path and fnmatch.fnmatch(file_path.lower(), path_prohibited):
+        return True
+      if dest_path and fnmatch.fnmatch(dest_path.lower(), path_prohibited):
+        return True
+  return False
 
 
 #=============== windows logic =============== 
@@ -454,30 +465,28 @@ def search_file(data):
   path = rawPath.strip()
 
   if not name: return {"status": "fail", "msg": f"No file name provided"} 
-  
-  exclude_dirs = {"Windows", "System Volume Information", "Temp", "Local Settings", "node_modules", "AppData"}
 
   results = []
   file_count = 0
 
   try:
     for root, dirs, files in os.walk(path, onerror=lambda e: None):
-      dirs[:] = [d for d in dirs if d not in exclude_dirs]
+      dirs[:] = [d for d in dirs if not check_if_prohibited_path(file_path=os.path.join(root, d))]
 
       for f in files:
         if len(results) >= 75: return {"status": "success", "msg": f"there {'are' if file_count > 1 else 's'} {file_count} file{'s' if file_count > 1 else ''} with that name", "data": results}
 
+        full_path = os.path.normpath(os.path.join(root, f))
+        if check_if_prohibited_path(file_path=full_path):
+          continue
 
         match = False
-
         if "*" in name or "?" in name:
           match = fnmatch.fnmatch(f.lower(), name)
-
         else:
           match = name in f.lower()
 
         if match: 
-          full_path = os.path.normpath(os.path.join(root, f))
           if os.path.isfile(full_path):
             file_count += 1
             results.append(full_path)
@@ -494,6 +503,9 @@ def create_file(data):
   content = data.get("content")
 
   if not path: return {"status": "fail", "msg": "The path provided is empty"}
+
+  if check_if_prohibited_path(file_path=path):
+    return {"status": "fail", "msg": "Cannot create the file because is in the prohibited path"}
 
   folder = os.path.dirname(path)
 
@@ -532,6 +544,10 @@ def move_file(datas):
     dest_path = os.path.normpath(rawDest_path)
     file_path = os.path.normpath(rawFile_path)
 
+    isProhibited = check_if_prohibited_path(file_path=file_path, dest_path=dest_path)
+    if isProhibited:
+      continue
+
     if not os.path.exists(file_path):
       results.append({"file_status": "fail", "msg": "The file doesn't exist"})
       fails += 1
@@ -544,7 +560,7 @@ def move_file(datas):
     try:
       shutil.move(file_path, dest_path)
       successes += 1
-      results.append({"file_status": "success", "msg": f"The file has move successfully"})
+      results.append({"file_status": "success", "msg": f"The file has moved successfully"})
 
     except Exception as e:
       fails += 1
@@ -579,6 +595,11 @@ def copy_file(datas):
     
     file_path = os.path.normpath(rawFile_path)
     dest_path = os.path.normpath(rawDest_path)
+
+    if check_if_prohibited_path(file_path=file_path, dest_path=dest_path):
+      fails += 1
+      results.append({"copy_status": "fail", "msg": "The path is prohibited"})
+      continue
 
     if not os.path.exists(file_path):
       fails += 1
@@ -653,26 +674,34 @@ def delete_file(paths:list):
 
   for path in paths:
     clean_path = path.strip()
-    if not clean_path: 
+    path = os.path.normpath(clean_path)
+
+    if not path: 
       results.append({"deleted_status": "not_deleted", "msg": "The path provided is empty"})
       continue
 
-    if not os.path.exists(clean_path): 
+    if not os.path.exists(path): 
       results.append({"deleted_status": "not_deleted", "msg": "The file doesn't exist"})
       fails+=1
       continue 
 
+    isProhibited = check_if_prohibited_path(file_path=path)
+    if isProhibited:
+      results.append({"deleted_status": "not_deleted", "msg": "The path is prohibited from deletion"})
+      fails+=1
+      continue
+
     try:
-      send2trash(clean_path)
+      send2trash(path)
       results.append({"deleted_status": "deleted", "msg": "File deleted"})
       success+=1
 
     except OSError:
-      results.append({"deleted_status": "not_deleted", "msg": f"Cannot delete {clean_path} due to a permission trouble"})
+      results.append({"deleted_status": "not_deleted", "msg": f"Cannot delete {path} due to a permission trouble"})
       fails+=1
 
     except Exception as e:
-      results.append({"deleted_status": "not_deleted", "msg": f"Cannot delete the file on {clean_path}. Error: {str(e)}"})
+      results.append({"deleted_status": "not_deleted", "msg": f"Cannot delete the file on {path}. Error: {str(e)}"})
       fails+=1
   
   if success == (success + fails):
@@ -726,19 +755,25 @@ def get_file_info(path):
   except Exception as e:
     return {"status": "fail", "msg": f"There was an error while getting the file info: {str(e)}"}
 
-def create_folder(path):
-  logging.info(f"Creating folder: {path}")
-  clean_path = path.strip()
+def create_folder(rawPath):
+  logging.info(f"Creating folder: {rawPath}")
+  clean_path = rawPath.strip()
   if not clean_path: return {"status": "fail", "msg": "The path provided is empty"}
 
-  try:
-    os.makedirs(clean_path, exist_ok=True)
+  path = os.path.normpath(clean_path)
+  if not path: return {"status": "fail", "msg": "The path provided is empty"}
 
-    full_path = os.path.abspath(clean_path)
+  isProhibited = check_if_prohibited_path(file_path=path)
+  if isProhibited: return {"status": "fail", "msg": "Cannot create the folders because is in the prohibited path"}
+
+  try:
+    os.makedirs(path, exist_ok=True)
+
+    full_path = os.path.abspath(path)
     return {"status":"success", "msg":f"Folder created at {full_path}"}
 
   except PermissionError:
-        return {"status": "fail", "msg": "Permission denied. Jarvis cannot write in that directory."}
+        return {"status": "fail", "msg": "Permission denied. Loki cannot write in that directory."}
   except Exception as e:
     return {"status": "fail", "msg": f"Cannot create the folder. Error: {str(e)}"}
 
@@ -758,6 +793,11 @@ def analyze_file(datas):
   
     normPath = rawPath.strip()
     path = os.path.normpath(normPath)
+
+    if check_if_prohibited_path(file_path=path):
+      fails += 1
+      results.append({"analysis_status": "fail", "msg": "The path is prohibited"})
+      continue
 
     try:
       if os.path.getsize(path) > 20971520:
@@ -800,13 +840,11 @@ def open_path(rawPath):
     if not rawPath:
       return {"status": "fail", "msg": "no path provided"}
 
-    # Handle if rawPath is a dictionary (AI sometimes does this)
     if isinstance(rawPath, dict):
       path_str = rawPath.get("path") or rawPath.get("filepath") or next(iter(rawPath.values()), "")
     else:
       path_str = str(rawPath)
 
-    # Clean the path: strip whitespace and surrounding quotes
     clean_path = path_str.strip().strip('"').strip("'")
     path = os.path.normpath(clean_path)
 
@@ -816,6 +854,9 @@ def open_path(rawPath):
       logging.error(f"Path does not exist: {path}")
       return {"status": "fail", "msg": f"The path provided doesn't exist: {path}"}
     
+    isProhibited = check_if_prohibited_path(file_path=path)
+    if isProhibited: return {"status": "fail", "msg": "Cannot open path because is prohibited"}
+
     os.startfile(path)
     return {"status": "success", "msg": "file open successfully in default app"}
     
@@ -986,18 +1027,13 @@ def find_app_on_disk(app_name):
         "C:\\"
     ]
 
-    exclude_dirs = {
-      "Windows", "System Volume Information", "$Recycle.Bin", 
-      "node_modules", "site-packages", "Temp"
-    }
-    
     executable = f"{app_name}.exe".lower()
     
     for base_dir in search_dirs:
         if not os.path.exists(base_dir): continue
         
         for root, dirs, files in os.walk(base_dir, topdown=True):
-            dirs[:] = [d for d in dirs if d not in exclude_dirs]
+            dirs[:] = [d for d in dirs if not check_if_prohibited_path(file_path=os.path.join(root, d))]
             
             for f in files:
                 if f.lower() == executable:
