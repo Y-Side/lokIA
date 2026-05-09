@@ -51,7 +51,7 @@
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/youruser/LokIA.git
+   git clone https://github.com/Y-Side/LokIA.git
    cd LokIA
    ```
 
