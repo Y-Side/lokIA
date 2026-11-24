@@ -150,6 +150,7 @@ cython_debug/
 .vscode/
 
 # Project specific
+.vcpkg/
 senses/temp_speech.wav
 screenshot_*.png
 
